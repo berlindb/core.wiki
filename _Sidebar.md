@@ -8,6 +8,7 @@
     * Installing BerlinDB
     * Setting Up Your First Table
     * Writing a Query
+    * Writing a Database Upgrade
     * Common Pitfalls
 * Frequently Asked Questions
 * Contribute
