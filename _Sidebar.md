@@ -1,25 +1,20 @@
-* About BerlinDB
-    * What is BerlinDB?
-    * What is BerlinDB For?
-    * What Problems Does BerlinDB Solve?
-    * What Design Principles Underline BerlinDB?
-    * How Does BerlinDB Accomplish its Goals?
+* [Home](Home)
 * Getting Started
-    * Installing BerlinDB
-    * Setting Up Your First Table
-    * Writing a Query
-    * Writing a Database Upgrade
-    * Common Pitfalls
-* Frequently Asked Questions
-* Contribute
-* Examples
+  * [Architecture](Architecture)
+  * [Installation](Installation)
+  * [Setting Up Your First Table](Setting-Up-Your-First-Table)
+  * [Writing Queries](Writing-Queries)
+* Guides
+  * [Schemas, Columns, and Indexes](Schemas-Columns-and-Indexes)
+  * [Rows and Casting](Rows-and-Casting)
+  * [Managing Tables and Upgrades](Managing-Tables-and-Upgrades)
+  * [Parsers and Operators](Parsers-and-Operators)
+  * [Adapters and Connections](Adapters-and-Connections)
+  * [Testing and Tooling](Testing-and-Tooling)
+  * [Troubleshooting](Troubleshooting)
 * API Reference
-    * Base
-    * Column
-    * Compare
-    * Date
-    * Meta
-    * Query
-    * Row
-    * Schema
-    * Table
+  * [Core Objects](Core-Objects)
+  * [Traits](Traits)
+  * [Connection Interface](Connection-Interface)
+* Project
+  * [Contributing](Contributing)
