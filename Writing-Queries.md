@@ -240,6 +240,24 @@ A list (`IN`), a range (`BETWEEN`), or a tuple whose members are themselves oper
 
 The plain `'value' => array( 1, 2, 3 )` bare list still works and is simpler for scalars. Operands pair by shape and width, so a width or shape mismatch (say a tuple against a scalar) fails closed rather than emitting invalid SQL.
 
+Any **scalar** operand (column, value, function, or a nested cast) can carry a `cast` key that wraps it in `CAST( ... AS <type> )` — so you can cast an arbitrary expression, not just a column:
+
+```php
+'compare_query' => array(
+	'key'     => array(
+		'operand' => 'func',
+		'name'    => 'LOWER',
+		'args'    => array( array( 'operand' => 'column', 'name' => 'name' ) ),
+		'cast'    => 'CHAR',
+	),
+	'compare' => '=',
+	'value'   => 'acme',
+),
+// ... WHERE CAST(LOWER(name) AS CHAR) = 'acme'
+```
+
+The target is validated against a safe subset (`BINARY`, `CHAR(n)`, `DATE`, `DATETIME`, `TIME`, `SIGNED`, `UNSIGNED`, `DECIMAL(p,s)`). A cast composes as a function argument and is checked against the function's accepted categories (a `DATE` cast is fine for `YEAR()`). A cast on a list/range/tuple, an invalid target, or `cast => true` on a non-column fails closed. The compared scalar derives its placeholder from the target: `SIGNED` → `%d`, everything else → `%s`.
+
 ## Aggregates
 
 The `aggregate` container computes SQL aggregates over the matched (and filtered) rows in one cached query, returning values instead of item rows:
