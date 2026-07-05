@@ -149,6 +149,115 @@ $query->query(
 
 BerlinDB includes a meta parser for applications that use a meta-table pattern. Configure the query class and schema so the parser knows the primary table and related meta table.
 
+## Comparison Queries
+
+`compare_query` builds a single `WHERE` comparison beyond the direct-column and `__in` shortcuts:
+
+```php
+$query->query(
+	array(
+		'compare_query' => array(
+			'key'     => 'priority',
+			'compare' => '>=',
+			'value'   => 40,
+		),
+	)
+);
+// ... WHERE priority >= 40
+```
+
+Operators include `=`, `!=`, `<`, `<=`, `>`, `>=`, `IN`, `NOT IN`, `BETWEEN`, `NOT BETWEEN`, `LIKE`, `NOT LIKE`, `REGEXP`, `IS NULL`, `IS NOT NULL`, and their negations. Whole parser buckets combine with `OR` / `NOT` through the `criteria` boolean tree.
+
+## Expression Operands
+
+Either side of a `compare_query` may be a structured **operand** instead of a bare value — a column reference, an allow-listed function, a list, a range, or a row-constructor tuple. Each is an array carrying an `operand` key, resolved against the query's own schema, and fails closed (matches no rows) if it can't resolve. There is no raw-SQL passthrough.
+
+Compare two columns:
+
+```php
+'compare_query' => array(
+	'key'     => 'updated',
+	'compare' => '>',
+	'value'   => array( 'operand' => 'column', 'name' => 'created' ),
+),
+// ... WHERE updated > created
+```
+
+Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAYOFMONTH`, `DAYOFYEAR`, `DAYOFWEEK`, `HOUR`, `MINUTE`, `SECOND`). Position (`key` vs `value`) picks the side:
+
+```php
+'compare_query' => array(
+	'key'     => array(
+		'operand' => 'func',
+		'name'    => 'LOWER',
+		'args'    => array( array( 'operand' => 'column', 'name' => 'name' ) ),
+	),
+	'compare' => '=',
+	'value'   => 'acme',
+),
+// ... WHERE LOWER(name) = 'acme'
+```
+
+A list (`IN`), a range (`BETWEEN`), or a tuple whose members are themselves operands — so a list can mix columns, functions, and values, and a tuple compares multiple columns at once:
+
+```php
+// status IN ( default_status, 'active' )
+'value' => array( 'operand' => 'list', 'items' => array(
+	array( 'operand' => 'column', 'name' => 'default_status' ),
+	'active',
+) ),
+
+// ( a, b ) IN ( ( 1, 2 ), ( 3, 4 ) )
+'key'     => array( 'operand' => 'tuple', 'items' => array(
+	array( 'operand' => 'column', 'name' => 'a' ),
+	array( 'operand' => 'column', 'name' => 'b' ),
+) ),
+'compare' => 'IN',
+'value'   => array( 'operand' => 'list', 'items' => array(
+	array( 'operand' => 'tuple', 'items' => array( 1, 2 ) ),
+	array( 'operand' => 'tuple', 'items' => array( 3, 4 ) ),
+) ),
+```
+
+The plain `'value' => array( 1, 2, 3 )` bare list still works and is simpler for scalars. Operands pair by shape and width, so a width or shape mismatch (say a tuple against a scalar) fails closed rather than emitting invalid SQL.
+
+## Aggregates
+
+The `aggregate` container computes SQL aggregates over the matched (and filtered) rows in one cached query, returning values instead of item rows:
+
+```php
+$totals = $query->query(
+	array(
+		'aggregate' => array(
+			'revenue' => array( 'sum', 'amount' ),   // alias => array( function, column )
+			'orders'  => array( 'count', '*' ),       // COUNT(*)
+			'peak'    => array( 'max', 'created' ),
+		),
+		'status'    => 'complete',                     // aggregates honor your filters
+	)
+);
+// array( 'revenue' => '1234.50', 'orders' => 42, 'peak' => '2026-06-...' )
+```
+
+Functions are `sum`, `avg`, `max`, `min`, and `count` (`array( 'count', '*' )` for `COUNT(*)`, or the named form `array( 'function' => 'count', 'column' => 'col', 'distinct' => true )` for `COUNT(DISTINCT col)`). An empty set is `null` per alias, except `count`, which is `0`.
+
+Add a `groupby` column for one row per group, order by an alias or group column, and filter groups by their results with `having`:
+
+```php
+$rows = $query->query(
+	array(
+		'aggregate' => array( 'revenue' => array( 'sum', 'amount' ) ),
+		'groupby'   => 'status',
+		'having'    => array( 'revenue' => array( '>', 1000 ) ),
+		'orderby'   => 'revenue',
+		'order'     => 'DESC',
+	)
+);
+// one row per status whose revenue exceeds 1000, highest first
+```
+
+The `get_sum()` / `get_avg()` / `get_max()` / `get_min()` methods are the shortcut for a single ungrouped aggregate.
+
 ## Extending Query
 
 Most projects extend `Query` only by setting protected properties. Override methods when you need custom parser registration, custom cache behavior, or application-specific helpers.
