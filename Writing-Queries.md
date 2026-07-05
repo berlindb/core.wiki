@@ -183,7 +183,7 @@ Compare two columns:
 // ... WHERE updated > created
 ```
 
-Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAYOFMONTH`, `DAYOFYEAR`, `DAYOFWEEK`, `HOUR`, `MINUTE`, `SECOND`). Position (`key` vs `value`) picks the side:
+Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAYOFMONTH`, `DAYOFYEAR`, `DAYOFWEEK`, `HOUR`, `MINUTE`, `SECOND`, `COALESCE`). Position (`key` vs `value`) picks the side:
 
 ```php
 'compare_query' => array(
@@ -196,6 +196,25 @@ Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, 
 	'value'   => 'acme',
 ),
 // ... WHERE LOWER(name) = 'acme'
+```
+
+`COALESCE` is **variadic** (two or more arguments) and returns the first non-`NULL` one. Having no type of its own, the placeholder a bare scalar compares against is derived from its arguments — the common type when they agree, a string placeholder when they mix:
+
+```php
+'compare_query' => array(
+	'key'     => array(
+		'operand' => 'func',
+		'name'    => 'COALESCE',
+		'args'    => array(
+			array( 'operand' => 'column', 'name' => 'display_name' ),
+			array( 'operand' => 'column', 'name' => 'user_login' ),
+			'guest',
+		),
+	),
+	'compare' => '=',
+	'value'   => 'acme',
+),
+// ... WHERE COALESCE(display_name, user_login, 'guest') = 'acme'
 ```
 
 A list (`IN`), a range (`BETWEEN`), or a tuple whose members are themselves operands — so a list can mix columns, functions, and values, and a tuple compares multiple columns at once:
