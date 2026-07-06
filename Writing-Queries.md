@@ -183,7 +183,7 @@ Compare two columns:
 // ... WHERE updated > created
 ```
 
-Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAYOFMONTH`, `DAYOFYEAR`, `DAYOFWEEK`, `HOUR`, `MINUTE`, `SECOND`, `COALESCE`). Position (`key` vs `value`) picks the side:
+Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAYOFMONTH`, `DAYOFYEAR`, `DAYOFWEEK`, `WEEKDAY`, `WEEK`, `HOUR`, `MINUTE`, `SECOND`, `DATE_FORMAT`, `COALESCE`, `NOW`, `DATE_SUB`, `DATE_ADD`). Position (`key` vs `value`) picks the side:
 
 ```php
 'compare_query' => array(
@@ -257,6 +257,46 @@ Any **scalar** operand (column, value, function, or a nested cast) can carry a `
 ```
 
 The target is validated against a safe subset (`BINARY`, `CHAR(n)`, `DATE`, `DATETIME`, `TIME`, `SIGNED`, `UNSIGNED`, `DECIMAL(p,s)`). A cast composes as a function argument and is checked against the function's accepted categories (a `DATE` cast is fine for `YEAR()`). A cast on a list/range/tuple, an invalid target, or `cast => true` on a non-column fails closed. The compared scalar derives its placeholder from the target: `SIGNED` → `%d`, everything else → `%s`.
+
+A **math** operand does infix arithmetic (`+` `-` `*` `/`) over scalar operands, parenthesized and nestable — the plain operator/value model can't express this:
+
+```php
+'compare_query' => array(
+	'key'     => array(
+		'operand'  => 'math',
+		'operator' => '*',
+		'operands' => array(
+			array( 'operand' => 'column', 'name' => 'price' ),
+			array( 'operand' => 'column', 'name' => 'quantity' ),
+		),
+	),
+	'compare' => '>',
+	'value'   => 100,
+),
+// ... WHERE ( price * quantity ) > 100
+```
+
+The result is numeric (`%d`, or `%f` for division / a float member). Fewer than two members or an unknown operator fails closed.
+
+**Relative dates**: `NOW()`, `DATE_SUB` / `DATE_ADD`, and an `interval` operand compose "the last 30 days" with no PHP-side timestamp math:
+
+```php
+'compare_query' => array(
+	'key'     => 'date_created',
+	'compare' => '>',
+	'value'   => array(
+		'operand' => 'func',
+		'name'    => 'DATE_SUB',
+		'args'    => array(
+			array( 'operand' => 'func', 'name' => 'NOW' ),
+			array( 'operand' => 'interval', 'value' => 30, 'unit' => 'DAY' ),
+		),
+	),
+),
+// ... WHERE date_created > DATE_SUB(NOW(), INTERVAL 30 DAY)
+```
+
+The interval amount is integer-cast and the unit is allow-listed (`SECOND` … `YEAR`); an `interval` is only valid inside `DATE_SUB` / `DATE_ADD` (anywhere else it fails closed).
 
 ## Aggregates
 
