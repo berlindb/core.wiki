@@ -183,7 +183,7 @@ Compare two columns:
 // ... WHERE updated > created
 ```
 
-Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAYOFMONTH`, `DAYOFYEAR`, `DAYOFWEEK`, `WEEKDAY`, `WEEK`, `HOUR`, `MINUTE`, `SECOND`, `DATE_FORMAT`, `COALESCE`, `NOW`, `DATE_SUB`, `DATE_ADD`). Position (`key` vs `value`) picks the side:
+Wrap a column in a function (`LOWER`, `UPPER`, `LENGTH`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAYOFMONTH`, `DAYOFYEAR`, `DAYOFWEEK`, `WEEKDAY`, `WEEK`, `HOUR`, `MINUTE`, `SECOND`, `DATE_FORMAT`, `COALESCE`, `GREATEST`, `LEAST`, `CONCAT`, `CONCAT_WS`, `NOW`, `DATE_SUB`, `DATE_ADD`). Position (`key` vs `value`) picks the side:
 
 ```php
 'compare_query' => array(
