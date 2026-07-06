@@ -168,6 +168,19 @@ $query->query(
 
 Operators include `=`, `!=`, `<`, `<=`, `>`, `>=`, `IN`, `NOT IN`, `BETWEEN`, `NOT BETWEEN`, `LIKE`, `NOT LIKE`, `REGEXP`, `IS NULL`, `IS NOT NULL`, and their negations. Whole parser buckets combine with `OR` / `NOT` through the `criteria` boolean tree.
 
+A group of clauses joins with a `relation` of `AND` (all match), `OR` (any match), or `XOR` (chained exclusive-or — matches when an odd number are true; for a two-clause group, exactly one):
+
+```php
+'compare_query' => array(
+	'relation' => 'XOR',
+	array( 'key' => 'status', 'value' => 'active' ),
+	array( 'key' => 'priority', 'compare' => '>=', 'value' => 20 ),
+),
+// ... WHERE ( status = 'active' XOR priority >= 20 )
+```
+
+An unrecognized relation falls back to `AND`.
+
 ## Expression Operands
 
 Either side of a `compare_query` may be a structured **operand** instead of a bare value — a column reference, an allow-listed function, a list, a range, or a row-constructor tuple. Each is an array carrying an `operand` key, resolved against the query's own schema, and fails closed (matches no rows) if it can't resolve. There is no raw-SQL passthrough.
