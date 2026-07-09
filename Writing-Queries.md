@@ -113,6 +113,29 @@ $query->query(
 );
 ```
 
+## The `by` Container
+
+`by` is a shorthand that groups several `{column}__in` filters under one key. Each
+`column => value(s)` entry folds to the canonical `{column}__in` var - a scalar
+becomes a single-element list, an array is used as-is:
+
+```php
+$query->query(
+	array(
+		'by' => array(
+			'status' => 3,             // -> status__in => array( 3 )
+			'type'   => array( 1, 2 ), // -> type__in   => array( 1, 2 )
+		),
+	)
+);
+```
+
+Only columns declared `in => true` can be folded; a non-in-filterable column is
+logged and ignored. An empty entry value (`''`, `array()`, or `null`) is skipped,
+and an explicit top-level `{column}__in` always wins over the same column's `by`
+entry. A non-array `by` is malformed (logged and ignored); the container itself is
+always consumed, never sent to the database.
+
 ## Search
 
 Columns marked `searchable` can participate in search queries:
@@ -347,6 +370,34 @@ $rows = $query->query(
 ```
 
 The `get_sum()` / `get_avg()` / `get_max()` / `get_min()` methods are the shortcut for a single ungrouped aggregate.
+
+## Index Hints
+
+`index_hints` passes MySQL optimizer hints (`USE` / `FORCE` / `IGNORE INDEX`) through
+to the table reference. A hint only changes the query *plan*, never which rows come
+back, so it is a `RESULTS_INVARIANT` var (it does not participate in the cache key) and
+it **fails open** - anything malformed is dropped and logged rather than failing the
+query. Pass a single spec or a list of them:
+
+```php
+$query->query(
+	array(
+		'index_hints' => array(
+			'type'    => 'use',                // 'use' | 'force' | 'ignore'
+			'indexes' => array( 'status_type' ), // declared index names, or 'primary'
+			'for'     => 'order by',           // '' | 'join' | 'order by' | 'group by'
+		),
+	)
+);
+```
+
+Index names are validated against the schema's **declared** indexes plus `PRIMARY`
+(which also closes off injection); an unknown name is dropped, and a spec left with no
+valid index is dropped entirely. `type` must be one of `use` / `force` / `ignore`. The
+`for` scope is optional and accepts `join`, `order by`, or `group by` (the aliases
+`orderby` / `groupby` are folded in); an unknown scope coerces to none. MySQL forbids
+mixing `USE` and `FORCE` on one table reference, so the first of the two seen wins and a
+later conflicting spec is dropped - `IGNORE` always coexists.
 
 ## Extending Query
 
