@@ -65,6 +65,14 @@ Check the query's cache group and whether the CRUD method updates the relevant c
 
 During tests, flush the object cache between cases when stale cache could hide a failure.
 
+One subtle cause is a **database-level `FOREIGN KEY` cascade**. BerlinDB rotates its
+`last_changed` cache salt only on its *own* writes (`add_item()` / `update_item()` /
+`delete_item()`). An enforced FK with `ON DELETE` / `ON UPDATE CASCADE` mutates the
+child table directly in the database, bypassing BerlinDB entirely, so the cascaded
+table's caches are never invalidated and can read stale until the next BerlinDB write
+there or an object-cache flush. Prefer application-level deletes, or flush after a
+cascade-triggering write. See [Relationships](Relationships) for the full note.
+
 ## Tests Fail on Database Creation
 
 If the database already exists, skip database creation:

@@ -6,6 +6,7 @@
   * [Writing Queries](Writing-Queries)
 * Guides
   * [Schemas, Columns, and Indexes](Schemas-Columns-and-Indexes)
+  * [Relationships](Relationships)
   * [Rows and Casting](Rows-and-Casting)
   * [Managing Tables and Upgrades](Managing-Tables-and-Upgrades)
   * [Parsers and Operators](Parsers-and-Operators)
